@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Voice Typing AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#101827;color:white;font-family:Arial,sans-serif}
+.container{max-width:500px;margin:30px auto;background:#1e293b;padding:22px;border-radius:20px}
+h1{text-align:center;color:#60a5fa}
+p{text-align:center;color:#cbd5e1}
+select,textarea,button{width:100%;padding:14px;margin-top:14px;border-radius:10px;font-size:16px}
+select,textarea{background:#0f172a;color:white;border:1px solid #475569}
+textarea{height:220px;resize:vertical}
+button{border:0;background:#2563eb;color:white;font-weight:bold;cursor:pointer}
+.stop{background:#dc2626}
+.other{background:#475569}
+#status{text-align:center;color:#fbbf24;margin-top:15px}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🎙️ Smart Voice Typing AI</h1>
+<p>Speak in Hindi or English and convert your voice into text.</p>
+<select id="language">
+<option value="hi-IN">Hindi (हिंदी)</option>
+<option value="en-IN">English (India)</option>
+<option value="en-US">English (US)</option>
+</select>
+<button id="start">🎤 Start Voice Typing</button>
+<button id="stop" class="stop">⏹ Stop Speaking</button>
+<p id="status">Ready to start</p>
+<textarea id="output" placeholder="Your spoken words will appear here..."></textarea>
+<button id="copy" class="other">📋 Copy Text</button>
+<button id="share" class="other">📤 Share Text</button>
+<button id="clear" class="other">🗑 Clear Text</button>
+</div>
+<script>
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+const output=document.getElementById('output');
+const status=document.getElementById('status');
+let recognition=null;
+let listening=false;
+let finalText='';
+if(SpeechRecognition){
+recognition=new SpeechRecognition();
+recognition.continuous=true;
+recognition.interimResults=true;
+recognition.onresult=(event)=>{
+let interim='';
+for(let i=event.resultIndex;i<event.results.length;i++){
+let transcript=event.results[i][0].transcript;
+if(event.results[i].isFinal) finalText+=transcript+' ';
+else interim+=transcript;
+}
+output.value=finalText+interim;
+};
+recognition.onstart=()=>{listening=true;status.textContent='🎙️ Listening... Speak now';};
+recognition.onerror=(event)=>{status.textContent='Error: '+event.error;};
+recognition.onend=()=>{listening=false;if(status.textContent.includes('Listening'))status.textContent='Stopped. Press Start to speak again.';};
+}else{
+status.textContent='Speech recognition is not supported. Please use Google Chrome.';
+}
+document.getElementById('start').onclick=()=>{
+if(!recognition){alert('Please open this app in Google Chrome.');return;}
+if(listening)return;
+recognition.lang=document.getElementById('language').value;
+try{recognition.start();}catch(e){status.textContent='Please try again.';}
+};
+document.getElementById('stop').onclick=()=>{
+if(recognition&&listening)recognition.stop();
+};
+output.addEventListener('input',()=>{finalText=output.value;});
+document.getElementById('copy').onclick=async()=>{
+try{await navigator.clipboard.writeText(output.value);status.textContent='Text copied!';}
+catch(e){output.select();document.execCommand('copy');status.textContent='Copy attempted';}
+};
+document.getElementById('share').onclick=async()=>{
+if(!output.value.trim()){alert('Please type something first.');return;}
+if(navigator.share){try{await navigator.share({text:output.value});}catch(e){}}
+else{alert('Sharing is not supported in this browser. Please copy the text.');}
+};
+document.getElementById('clear').onclick=()=>{
+finalText='';output.value='';status.textContent='Text cleared.';
+};
+</script>
+</body>
+</html>
